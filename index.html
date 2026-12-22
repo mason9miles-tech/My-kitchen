@@ -30,7 +30,51 @@
   <input class="field search" id="search" placeholder="Search recipes or ingredients…">
   <select class="field" id="categoryFilter"><option value="">All categories</option></select>
   <select class="field" id="proteinFilter"><option value="">All proteins</option><option>Chicken</option><option>Beef</option><option>Pork</option><option>Seafood</option><option>Turkey</option><option>Vegetarian</option><option>Other</option></select>
-  <select class="field" id="sort"><option value="newest">Recently added</option><option value="name">Name A–Z</option><option value="quick">Quickest first</option><option value="favorites">Favorites first</option></select>
+  <select class="field" id="cuisineFilter">
+<option value="">All cuisines</option>
+<option>American</option>
+<option>Italian</option>
+<option>Mexican</option>
+<option>Chinese</option>
+<option>Japanese</option>
+<option>Thai</option>
+<option>Indian</option>
+<option>Mediterranean</option>
+<option>French</option>
+<option>Greek</option>
+<option>German</option>
+<option>Other</option>
+</select>
+
+<select class="field" id="cookingMethodFilter">
+<option value="">All cooking methods</option>
+<option>Air Fryer</option>
+<option>Slow Cooker</option>
+<option>Pressure Cooker / Instant Pot</option>
+<option>Oven</option>
+<option>Grill</option>
+<option>Smoker</option>
+<option>Stovetop</option>
+<option>Deep Fryer</option>
+<option>No-Cook</option>
+<option>Other</option>
+</select>
+
+<select class="field" id="difficultyFilter">
+<option value="">All difficulty levels</option>
+<option>Easy</option>
+<option>Medium</option>
+<option>Advanced</option>
+</select>
+
+<select class="field" id="timeFilter">
+<option value="">Any cooking time</option>
+<option value="30">30 minutes or less</option>
+<option value="60">60 minutes or less</option>
+<option value="61">Over 60 minutes</option>
+</select>
+  <select class="field" id="sort"><option value="newest">Recently added</option><option value="name">Name A–Z</option><option value="quick">Quickest first</option><option value="favorites">Favorites first</option>
+  <option value="rating">Highest rated</option></select>
   <button class="btn" id="favoritesOnly">☆ Favorites</button>
 </div>
 <div id="recipeGrid" class="grid"></div>
@@ -53,6 +97,40 @@
   <div class="formgrid">
     <div class="formrow full"><label for="name">Recipe name *</label><input id="name" required maxlength="100" placeholder="e.g. Sunday pot roast"></div>
     <div class="formrow"><label for="category">Category</label><select id="category"><option>Dinner</option><option>Breakfast</option><option>Lunch</option><option>Appetizer</option><option>Side dish</option><option>Dessert</option><option>Snack</option><option>Drinks</option><option>Other</option></select></div>
+    <div class="formrow">
+<label for="cuisine">Cuisine (Optional)</label>
+<select id="cuisine">
+<option value="">Not specified</option>
+<option>American</option>
+<option>Italian</option>
+<option>Mexican</option>
+<option>Chinese</option>
+<option>Japanese</option>
+<option>Thai</option>
+<option>Indian</option>
+<option>Mediterranean</option>
+<option>French</option>
+<option>Greek</option>
+<option>German</option>
+<option>Other</option>
+</select>
+</div>
+<div class="formrow">
+<label for="cooking_method">Cooking Method (Optional)</label>
+<select id="cooking_method">
+<option value="">Not specified</option>
+<option>Air Fryer</option>
+<option>Slow Cooker</option>
+<option>Pressure Cooker / Instant Pot</option>
+<option>Oven</option>
+<option>Grill</option>
+<option>Smoker</option>
+<option>Stovetop</option>
+<option>Deep Fryer</option>
+<option>No-Cook</option>
+<option>Other</option>
+</select>
+</div>
     <div class="formrow"><label for="protein">Main protein</label><select id="protein"><option value="">Not specified</option><option>Chicken</option><option>Beef</option><option>Pork</option><option>Seafood</option><option>Turkey</option><option>Vegetarian</option><option>Other</option></select></div>
     <div class="formrow"><label for="prep">Prep time (minutes)</label><input id="prep" type="number" min="0" placeholder="15"></div>
     <div class="formrow"><label for="cook">Cook time (minutes)</label><input id="cook" type="number" min="0" placeholder="30"></div>
@@ -109,8 +187,8 @@ let recipes=[], editingPhoto='', favoritesMode=false, currentUser=null, pendingP
 function loadRecipes(){return []}
 function save(){}
 async function loadCloudRecipes(){if(!currentUser)return;const {data,error}=await supabaseClient.from('recipes').select('*').order('created_at',{ascending:false});if(error){alert('Could not load recipes: '+error.message);return;}recipes=(data||[]).map(fromDb);refresh();}
-function fromDb(x){return {id:x.id,name:x.name,category:x.category||'',protein:x.protein||'',prep:x.prep_time_minutes??'',cook:x.cook_time_minutes??'',servings:x.servings||4,difficulty:x.difficulty||'',ingredients:x.ingredients||'',instructions:x.instructions||'',personal_notes:x.personal_notes||'',rating:x.rating??'',last_cooked:x.last_cooked||'',tags:Array.isArray(x.tags)?x.tags.join(', '):(x.tags||''),favorite:!!x.is_favorite,photo:x.photo_url||'',created:new Date(x.created_at).getTime()};}
-async function persistRecipe(r, old){const payload={user_id:currentUser.id,name:r.name,category:r.category,protein:r.protein,prep_time_minutes:r.prep===''?null:Number(r.prep),cook_time_minutes:r.cook===''?null:Number(r.cook),servings:Number(r.servings)||4,difficulty:r.difficulty,ingredients:r.ingredients,instructions:r.instructions,personal_notes:r.personal_notes||'',rating:r.rating===''?null:Number(r.rating)||null,last_cooked:r.last_cooked||null,tags:r.tags.split(',').map(x=>x.trim()).filter(Boolean),is_favorite:r.favorite,photo_url:r.photo||null};let result;if(old){result=await supabaseClient.from('recipes').update(payload).eq('id',r.id).select().single();}else{result=await supabaseClient.from('recipes').insert(payload).select().single();}if(result.error)throw result.error;return fromDb(result.data);}
+function fromDb(x){return {id:x.id,name:x.name,category:x.category||'',cuisine:x.cuisine||'',cooking_method:x.cooking_method||'',protein:x.protein||'',prep:x.prep_time_minutes??'',cook:x.cook_time_minutes??'',servings:x.servings||4,difficulty:x.difficulty||'',ingredients:x.ingredients||'',instructions:x.instructions||'',personal_notes:x.personal_notes||'',rating:x.rating??'',last_cooked:x.last_cooked||'',tags:Array.isArray(x.tags)?x.tags.join(', '):(x.tags||''),favorite:!!x.is_favorite,photo:x.photo_url||'',created:new Date(x.created_at).getTime()};}
+async function persistRecipe(r, old){const payload={user_id:currentUser.id,name:r.name,category:r.category,cuisine:r.cuisine||null,cooking_method:r.cooking_method||null,protein:r.protein,prep_time_minutes:r.prep===''?null:Number(r.prep),cook_time_minutes:r.cook===''?null:Number(r.cook),servings:Number(r.servings)||4,difficulty:r.difficulty,ingredients:r.ingredients,instructions:r.instructions,personal_notes:r.personal_notes||'',rating:r.rating===''?null:Number(r.rating)||null,last_cooked:r.last_cooked||null,tags:r.tags.split(',').map(x=>x.trim()).filter(Boolean),is_favorite:r.favorite,photo_url:r.photo||null};let result;if(old){result=await supabaseClient.from('recipes').update(payload).eq('id',r.id).select().single();}else{result=await supabaseClient.from('recipes').insert(payload).select().single();}if(result.error)throw result.error;return fromDb(result.data);}
 function prefs(){try{return JSON.parse(localStorage.getItem(PREF)||'{}')}catch{return {}}}
 function applyPrefs(){const p=prefs();$('app').dataset.style=p.style||'rustic';let theme=p.theme||'light';if(theme==='system')theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';$('app').dataset.theme=theme;$('styleSetting').value=p.style||'rustic';$('themeSetting').value=p.theme||'light'}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -121,22 +199,34 @@ async function refresh(){
   for(const r of recipes){if(r.photo && !r.photo.startsWith('data:') && !r.photo.startsWith('http')){const {data}=await supabaseClient.storage.from('recipe-photos').createSignedUrl(r.photo,3600);r.photoDisplay=data?.signedUrl||'';}else r.photoDisplay=r.photo||'';}
   $('recipeCount').textContent=recipes.length;$('favoriteCount').textContent=recipes.filter(r=>r.favorite).length;$('categoryCount').textContent=new Set(recipes.map(r=>r.category).filter(Boolean)).size;
   const old=$('categoryFilter').value;const cats=[...new Set(recipes.map(r=>r.category).filter(Boolean))].sort();$('categoryFilter').innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');$('categoryFilter').value=cats.includes(old)?old:'';
-  let list=[...recipes],q=$('search').value.toLowerCase().trim(),cat=$('categoryFilter').value,prot=$('proteinFilter').value;
-  if(q)list=list.filter(r=>(r.name+' '+r.ingredients+' '+r.tags+' '+r.instructions).toLowerCase().includes(q));
-  if(cat)list=list.filter(r=>r.category===cat);if(prot)list=list.filter(r=>r.protein===prot);if(favoritesMode)list=list.filter(r=>r.favorite);
-  switch($('sort').value){case'name':list.sort((a,b)=>a.name.localeCompare(b.name));break;case'quick':list.sort((a,b)=>totalTime(a)-totalTime(b));break;case'favorites':list.sort((a,b)=>Number(b.favorite)-Number(a.favorite));break;default:list.sort((a,b)=>b.created-a.created)}
+  let list=[...recipes],q=$('search').value.toLowerCase().trim(),cat=$('categoryFilter').value,prot=$('proteinFilter').value,cuisine=$('cuisineFilter').value,method=$('cookingMethodFilter').value,difficulty=$('difficultyFilter').value,time=$('timeFilter').value;
+if(q)list=list.filter(r=>(r.name+' '+r.ingredients+' '+r.tags+' '+r.instructions).toLowerCase().includes(q));
+if(cat)list=list.filter(r=>r.category===cat);
+if(prot)list=list.filter(r=>r.protein===prot);
+if(cuisine)list=list.filter(r=>r.cuisine===cuisine);
+if(method)list=list.filter(r=>r.cooking_method===method);
+if(difficulty)list=list.filter(r=>r.difficulty===difficulty);
+if(time)list=list.filter(r=>time==='61'?totalTime(r)>60:totalTime(r)<=Number(time));
+if(favoritesMode)list=list.filter(r=>r.favorite);
+switch($('sort').value){
+case'name':list.sort((a,b)=>a.name.localeCompare(b.name));break;
+case'quick':list.sort((a,b)=>totalTime(a)-totalTime(b));break;
+case'favorites':list.sort((a,b)=>Number(b.favorite)-Number(a.favorite));break;
+case'rating':list.sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));break;
+default:list.sort((a,b)=>b.created-a.created);
+}
   $('recipeGrid').innerHTML=list.map(r=>`<article class="card"><div class="photo">${r.photoDisplay?`<img src="${r.photoDisplay}" alt="${esc(r.name)}">`:'<span>🍽️ Add a food photo</span>'}</div><div class="cardbody"><div class="chips"><span class="chip">${esc(r.category||'Uncategorized')}</span>${r.protein?`<span class="chip">${esc(r.protein)}</span>`:''}</div><h3>${esc(r.name)}</h3><div class="meta"><span>◷ ${totalTime(r)?totalTime(r)+' min':'Time not set'}</span><span>•</span><span>${esc(r.difficulty||'')}</span></div><div class="cardfoot"><button class="star" title="Toggle favorite" onclick="toggleFavorite('${r.id}')">${r.favorite?'★':'☆'}</button><button class="btn" onclick="showDetail('${r.id}')">View recipe →</button></div></div></article>`).join('');
   $('empty').style.display=list.length?'none':'block';$('recipeGrid').style.display=list.length?'grid':'none';
 }
 function resetForm(){ $('recipeForm').reset();$('recipeId').value='';$('servings').value=4;$('formTitle').textContent='Add a recipe';editingPhoto='';pendingPhoto=null;$('photo').value='';$('photoPreview').style.display='none';}
-function editRecipe(id){const r=recipes.find(x=>x.id===id);if(!r)return;resetForm();$('formTitle').textContent='Edit recipe';$('recipeId').value=r.id;['name','category','protein','prep','cook','servings','difficulty','ingredients','instructions','personal_notes','rating','last_cooked','tags','favorite'].forEach(k=>{if($(k).type==='checkbox')$(k).checked=!!r[k];else $(k).value=r[k]??''});editingPhoto=r.photo||'';if(r.photoDisplay){$('photoPreview').src=r.photoDisplay;$('photoPreview').style.display='block'}closeModal('detailModal');openModal('recipeModal')}
+function editRecipe(id){const r=recipes.find(x=>x.id===id);if(!r)return;resetForm();$('formTitle').textContent='Edit recipe';$('recipeId').value=r.id;['name','category','cuisine','cooking_method','protein','prep','cook','servings','difficulty','ingredients','instructions','personal_notes','rating','last_cooked','tags','favorite'].forEach(k=>{if($(k).type==='checkbox')$(k).checked=!!r[k];else $(k).value=r[k]??''});editingPhoto=r.photo||'';if(r.photoDisplay){$('photoPreview').src=r.photoDisplay;$('photoPreview').style.display='block'}closeModal('detailModal');openModal('recipeModal')}
 async function toggleFavorite(id){const r=recipes.find(x=>x.id===id);if(r){r.favorite=!r.favorite;try{await persistRecipe(r,true);refresh()}catch(e){r.favorite=!r.favorite;alert(e.message)}}}
 function showDetail(id){
  const r=recipes.find(x=>x.id===id);if(!r)return;$('detailTitle').textContent=r.name;
  const ingredients=(r.ingredients||'').split('\n').filter(Boolean),steps=(r.instructions||'').split('\n').filter(Boolean);
 const ratingDisplay=r.rating?`<span class="chip">${'★'.repeat(Number(r.rating))}${'☆'.repeat(5-Number(r.rating))}</span>`:'';
 const cookedDisplay=r.last_cooked?`<span class="chip">Last cooked: ${esc(r.last_cooked)}</span>`:'';
- $('detailContent').innerHTML=`${r.photoDisplay?`<img class="detailphoto" src="${r.photoDisplay}" alt="${esc(r.name)}">`:''}<div class="chips" style="margin:12px 0"><span class="chip">${esc(r.category)}</span>${r.protein?`<span class="chip">${esc(r.protein)}</span>`:''}<span class="chip">${totalTime(r)} min total</span><span class="chip">${esc(r.servings||4)} servings</span>${ratingDisplay}${cookedDisplay}</div><p class="muted">${esc(r.difficulty||'')} ${r.tags? ' · '+esc(r.tags):''}</p><div class="detailcols"><section><h3>Ingredients</h3><ul class="list">${ingredients.map(x=>`<li>${esc(x)}</li>`).join('')||'<li class="muted">No ingredients added yet.</li>'}</ul></section><section><h3>Instructions</h3><ol class="list">${steps.map(x=>`<li>${esc(x.replace(/^\\d+[.)]\\s*/,''))}</li>`).join('')||'<li class="muted">No instructions added yet.</li>'}</ol></section></div>${r.personal_notes?`<section style="margin-top:18px"><h3>Personal Notes & My Modifications</h3><p style="white-space:pre-wrap">${esc(r.personal_notes)}</p></section>`:''}<div class="notice">Nutrition estimates, grocery-list integration, and recipe sharing are planned features. They are not active in this prototype.</div><div class="formbuttons"><button class="btn" onclick="deleteRecipe('${r.id}')">Delete</button><div style="display:flex;gap:8px"><button class="btn" onclick="toggleFavorite('${r.id}');showDetail('${r.id}')">${r.favorite?'★ Favorited':'☆ Favorite'}</button><button class="btn primary" onclick="editRecipe('${r.id}')">Edit recipe</button></div></div>`;
+ $('detailContent').innerHTML=`${r.photoDisplay?`<img class="detailphoto" src="${r.photoDisplay}" alt="${esc(r.name)}">`:''}<div class="chips" style="margin:12px 0"><span class="chip">${esc(r.category)}</span>${r.cuisine?`<span class="chip">${esc(r.cuisine)}</span>`:''}${r.cooking_method?`<span class="chip">${esc(r.cooking_method)}</span>`:''}${r.protein?`<span class="chip">${esc(r.protein)}</span>`:''}<span class="chip">${totalTime(r)} min total</span><span class="chip">${esc(r.servings||4)} servings</span>${ratingDisplay}${cookedDisplay}</div><p class="muted">${esc(r.difficulty||'')} ${r.tags? ' · '+esc(r.tags):''}</p><div class="detailcols"><section><h3>Ingredients</h3><ul class="list">${ingredients.map(x=>`<li>${esc(x)}</li>`).join('')||'<li class="muted">No ingredients added yet.</li>'}</ul></section><section><h3>Instructions</h3><ol class="list">${steps.map(x=>`<li>${esc(x.replace(/^\\d+[.)]\\s*/,''))}</li>`).join('')||'<li class="muted">No instructions added yet.</li>'}</ol></section></div>${r.personal_notes?`<section style="margin-top:18px"><h3>Personal Notes & My Modifications</h3><p style="white-space:pre-wrap">${esc(r.personal_notes)}</p></section>`:''}<div class="notice">Nutrition estimates, grocery-list integration, and recipe sharing are planned features. They are not active in this prototype.</div><div class="formbuttons"><button class="btn" onclick="deleteRecipe('${r.id}')">Delete</button><div style="display:flex;gap:8px"><button class="btn" onclick="toggleFavorite('${r.id}');showDetail('${r.id}')">${r.favorite?'★ Favorited':'☆ Favorite'}</button><button class="btn primary" onclick="editRecipe('${r.id}')">Edit recipe</button></div></div>`;
  openModal('detailModal');
 }
 async function deleteRecipe(id){if(confirm('Delete this recipe from your cookbook?')){const {error}=await supabaseClient.from('recipes').delete().eq('id',id);if(error){alert(error.message);return}recipes=recipes.filter(r=>r.id!==id);closeModal('detailModal');refresh()}}
@@ -145,9 +235,9 @@ $('addBtn').onclick=$('addBtn2').onclick=$('emptyAdd').onclick=addRecipe;
 $('settingsBtn').onclick=()=>openModal('settingsModal');
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)}));
-$('recipeForm').onsubmit=async e=>{e.preventDefault();if(!currentUser){alert('Please sign in first.');return}const id=$('recipeId').value;const old=recipes.find(r=>r.id===id);const r={id,name:$('name').value.trim(),category:$('category').value,protein:$('protein').value,prep:$('prep').value,cook:$('cook').value,servings:$('servings').value,difficulty:$('difficulty').value,ingredients:$('ingredients').value.trim(),instructions:$('instructions').value.trim(),personal_notes:$('personal_notes').value.trim(),rating:$('rating').value,last_cooked:$('last_cooked').value,tags:$('tags').value.trim(),favorite:$('favorite').checked,photo:editingPhoto,created:old?.created||Date.now()};if(!r.name)return;try{if(pendingPhoto){const mime=pendingPhoto.type||'image/jpeg';const ext=(pendingPhoto.name.split('.').pop()|| (mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'');const path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const bytes=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read the selected photo on this device.'));reader.readAsArrayBuffer(pendingPhoto);});if(!bytes||!bytes.byteLength)throw new Error('The selected photo appears to be empty. Please choose the photo again.');const photoBlob=new Blob([bytes],{type:mime});const up=await supabaseClient.storage.from('recipe-photos').upload(path,photoBlob,{upsert:false,contentType:mime,cacheControl:'3600'});if(up.error)throw up.error;r.photo=path;pendingPhoto=null;}const saved=await persistRecipe(r,!!old);const i=recipes.findIndex(x=>x.id===saved.id);if(i>=0)recipes[i]=saved;else recipes.unshift(saved);closeModal('recipeModal');refresh();}catch(err){alert('Could not save recipe: '+err.message)}};
+$('recipeForm').onsubmit=async e=>{e.preventDefault();if(!currentUser){alert('Please sign in first.');return}const id=$('recipeId').value;const old=recipes.find(r=>r.id===id);const r={id,name:$('name').value.trim(),category:$('category').value,cuisine:$('cuisine').value,cooking_method:$('cooking_method').value,protein:$('protein').value,prep:$('prep').value,cook:$('cook').value,servings:$('servings').value,difficulty:$('difficulty').value,ingredients:$('ingredients').value.trim(),instructions:$('instructions').value.trim(),personal_notes:$('personal_notes').value.trim(),rating:$('rating').value,last_cooked:$('last_cooked').value,tags:$('tags').value.trim(),favorite:$('favorite').checked,photo:editingPhoto,created:old?.created||Date.now()};if(!r.name)return;try{if(pendingPhoto){const mime=pendingPhoto.type||'image/jpeg';const ext=(pendingPhoto.name.split('.').pop()|| (mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'');const path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const bytes=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read the selected photo on this device.'));reader.readAsArrayBuffer(pendingPhoto);});if(!bytes||!bytes.byteLength)throw new Error('The selected photo appears to be empty. Please choose the photo again.');const photoBlob=new Blob([bytes],{type:mime});const up=await supabaseClient.storage.from('recipe-photos').upload(path,photoBlob,{upsert:false,contentType:mime,cacheControl:'3600'});if(up.error)throw up.error;r.photo=path;pendingPhoto=null;}const saved=await persistRecipe(r,!!old);const i=recipes.findIndex(x=>x.id===saved.id);if(i>=0)recipes[i]=saved;else recipes.unshift(saved);closeModal('recipeModal');refresh();}catch(err){alert('Could not save recipe: '+err.message)}};
 $('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>5*1024*1024){alert('Please choose an image smaller than 5 MB.');e.target.value='';return}pendingPhoto=f;const reader=new FileReader();reader.onload=()=>{$('photoPreview').src=reader.result;$('photoPreview').style.display='block'};reader.readAsDataURL(f)};
-['search','categoryFilter','proteinFilter','sort'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',refresh));
+['search','categoryFilter','proteinFilter','cuisineFilter','cookingMethodFilter','difficultyFilter','timeFilter','sort'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',refresh));
 $('favoritesOnly').onclick=()=>{favoritesMode=!favoritesMode;$('favoritesOnly').textContent=favoritesMode?'★ Showing favorites':'☆ Favorites';refresh()};
 $('styleSetting').onchange=$('themeSetting').onchange=()=>{localStorage.setItem(PREF,JSON.stringify({style:$('styleSetting').value,theme:$('themeSetting').value}));applyPrefs()};
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'My Kitchen',version:1,recipes},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-kitchen-backup.json';a.click();URL.revokeObjectURL(a.href)};
