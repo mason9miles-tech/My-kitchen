@@ -1,0 +1,9 @@
+{
+  "name": "My Kitchen \u2014 Personal Cookbook",
+  "short_name": "My Kitchen",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f1e8",
+  "theme_color": "#68764e",
+  "icons": []
+}
